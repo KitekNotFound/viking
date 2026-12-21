@@ -40,7 +40,7 @@ If the launcher reports a missing Microsoft Edge WebView2 Runtime, install or re
 
 To watch the opening videos, turn off **Settings → Game → Skip intro videos** before starting the game.
 
-**Go back to an older version** in **Settings → Launcher → Version → Other versions**. Select an eligible stable release from v0.4.15 onward, then confirm **Install and restart**. This changes the VIking launcher and runtime together. Game files, saves and caches stay in place. Older launchers may ignore newer settings, so keep a copy of custom settings and shaders. Use **Check for updates** to return to the latest release.
+**Go back to an older version** in **Settings → Launcher → Version → Other versions**. Select an eligible stable VIking release from v0.1.0 onward, then confirm **Install and restart**. This changes the VIking launcher and runtime together. Game files, saves and caches stay in place. Older launchers may ignore newer settings, so keep a copy of custom settings and shaders. Use **Check for updates** to return to the latest release.
 
 ### In-game settings and performance
 

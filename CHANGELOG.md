@@ -1,10 +1,10 @@
 # Changelog
 
-VIking starts from VODKA 0.8.1 and keeps its version number until the first VIking release.
+VIking starts from VODKA 0.8.1. Its own version numbers start again at 0.1.0.
 For the history of the code VIking is built on, see the
 [VODKA releases](https://github.com/skuza-oss/vodka/releases).
 
-## 0.8.1 - VIking pre-alpha
+## 0.1.0 - VIking pre-alpha
 
 **Pre-alpha.** Expect rough edges. On a GTX 1650 Ti (4 GB) with an i7-10750H the game currently
 runs at about 6 to 15 FPS without frame generation. The limit is the CPU, not the graphics card.

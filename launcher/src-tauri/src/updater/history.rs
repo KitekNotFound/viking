@@ -2,8 +2,14 @@
 use super::*;
 use serde::de::DeserializeOwned;
 
-// v0.4.15 introduced the shared launcher/core build stamp.
-const FIRST_PAIRED_BUILD: &str = "0.4.15";
+// VIking 0.1.0 is the first release with VIking's paired launcher/core build stamp.
+const FIRST_PAIRED_BUILD: &str = "0.1.0";
+
+/// The running launcher's version. Tests pin a later one so that older releases exist.
+#[cfg(not(test))]
+const RUNNING: &str = CURRENT_VERSION;
+#[cfg(test)]
+const RUNNING: &str = "0.6.0";
 
 pub(super) fn stable(tag: &str) -> Option<SemVer> {
     let version = parse_semver(tag)?;
@@ -14,7 +20,7 @@ fn rollback_version(tag: &str) -> Result<SemVer> {
     let version = stable(tag).context("Choose a stable release tag such as v0.6.2")?;
     ensure!(
         version >= parse_semver(FIRST_PAIRED_BUILD).unwrap()
-            && version < parse_semver(CURRENT_VERSION).context("Invalid launcher version")?,
+            && version < parse_semver(RUNNING).context("Invalid launcher version")?,
         "Choose an older VIking release from v{FIRST_PAIRED_BUILD} onward"
     );
     Ok(version)
@@ -243,9 +249,9 @@ mod tests {
             "v0.5.0/../",
             "v0.5.0+local",
             "v0.5.1-beta",
-            "v0.4.14",
+            "v0.0.9",
             "v999.0.0",
-            &format!("v{CURRENT_VERSION}"),
+            &format!("v{RUNNING}"),
         ] {
             assert!(rollback_version(tag).is_err(), "{tag}");
         }
@@ -256,7 +262,7 @@ mod tests {
     fn history_excludes_incomplete_drafts_and_duplicates_and_sorts_numerically() {
         let source = Source::GitHub;
         let mut input: Vec<_> = [
-            "v0.4.15", "v0.5.0", "v0.4.15", "v0.4.10", "v0.5.1", "v0.5.2", "v0.5.3", "v0.5.4",
+            "v0.4.15", "v0.5.0", "v0.4.15", "v0.0.10", "v0.5.1", "v0.5.2", "v0.5.3", "v0.5.4",
         ]
         .map(|tag| fixture(source, tag))
         .into();
