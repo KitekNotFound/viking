@@ -1,0 +1,85 @@
+{
+  "probe": "viking-probe 0.1",
+  "date": "2026-12-21T10:03:07",
+  "pc": {
+    "os": "Microsoft Windows 11 Home 10.0.26300",
+    "cpu": "Intel(R) Core(TM) i7-10750H CPU @ 2.60GHz",
+    "cores_threads": "6/12",
+    "avx2": true,
+    "ram_gb": 15.8,
+    "pagefile_mb": null,
+    "pagefile_system_managed": false,
+    "hags": "not set (Windows default)",
+    "adapter0_is_dgpu": true,
+    "notes": [
+      "NO PAGE FILE: the commit limit is physical RAM only; shader compilation and play will run out of commit. References recommend 24-32 GB on 16 GB PCs"
+    ]
+  },
+  "gpus": [
+    {
+      "index": 0,
+      "name": "NVIDIA GeForce GTX 1650 Ti",
+      "vendor": "NVIDIA",
+      "dedicated_vram_mb": 3935,
+      "wddm_budget_mb": 3344,
+      "wddm_usage_now_mb": 0,
+      "device_error": null,
+      "feature_level": "12_1",
+      "shader_model": "6.8",
+      "resource_binding_tier": 3,
+      "resource_heap_tier": 2,
+      "stencil_ref": false,
+      "typed_uav_loads": true,
+      "wave_ops": true,
+      "wave_lanes": "32-32",
+      "int64_shader_ops": true,
+      "barycentrics": true,
+      "raytracing_tier": "none",
+      "mesh_shader_tier": "1.0",
+      "sampler_feedback_tier": "0.9",
+      "gpu_upload_heaps": false,
+      "blockers": [],
+      "degraded": [
+        "ray tracing tier < 1.1: host ray tracing off; needs the No-RT lighting path (AMER larp-legacy)",
+        "no stencil reference output: programs that write it are not run",
+        "no GPU upload heaps (Resizable BAR): scratch memory read over PCIe",
+        "no tensor cores on GTX 16 / older: DLSS unavailable, use FSR 3 or XeSS",
+        "WDDM budget 3344 MB: far under the ~5.6 GB VIking's VRAM model gives the Series S profile"
+      ],
+      "verdict": "GO"
+    },
+    {
+      "index": 1,
+      "name": "Intel(R) UHD Graphics",
+      "vendor": "Intel",
+      "dedicated_vram_mb": 128,
+      "wddm_budget_mb": 7446,
+      "wddm_usage_now_mb": 0,
+      "device_error": null,
+      "feature_level": "12_1",
+      "shader_model": "6.5",
+      "resource_binding_tier": 3,
+      "resource_heap_tier": 2,
+      "stencil_ref": true,
+      "typed_uav_loads": true,
+      "wave_ops": true,
+      "wave_lanes": "16-16",
+      "int64_shader_ops": true,
+      "barycentrics": false,
+      "raytracing_tier": "none",
+      "mesh_shader_tier": "none",
+      "sampler_feedback_tier": "none",
+      "gpu_upload_heaps": true,
+      "blockers": [
+        "shader model 6.5 < 6.6: translated shaders cannot run",
+        "no mesh shaders: every mesh draw is dropped, most of the world is not drawn (no fallback exists)",
+        "no 32-lane waves"
+      ],
+      "degraded": [
+        "ray tracing tier < 1.1: host ray tracing off; needs the No-RT lighting path (AMER larp-legacy)",
+        "no barycentrics: pixel programs that read them are not run"
+      ],
+      "verdict": "NO-GO"
+    }
+  ]
+}

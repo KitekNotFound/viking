@@ -1,0 +1,229 @@
+/* ============================================================================
+ * VIking's look, over the shared shell (`redesign.css`, loaded before this).
+ *
+ * Layout: the primary views sit in a rail down the left side, under the
+ * helmet, instead of a bar across the top. The page, the section tabs and
+ * the action bar with Play share the column to its right.
+ *
+ * Colour comes from the logo, through the theme tokens (`theme.css`,
+ * `palette.ts`): night-steel ground, silver text, the logo's rune green as
+ * the one action colour (Play, the chosen view) and its horn cyan as the
+ * ready colour. Everything stands upright: no slanted slabs.
+ *
+ * Type: Archivo, wide (font-stretch 125%) and heavy for the name and for
+ * Play, plain weights in normal case everywhere else.
+ * ============================================================================ */
+
+:root {
+  --rail: 196px;
+  --sk: 0deg;
+  --slab: var(--accent);
+  --horn: #4fe3f0;
+}
+
+/* ------------------------------------------------------------------ frame */
+.app-frame {
+  display: grid;
+  grid-template-columns: var(--rail) minmax(0, 1fr);
+  /* window-control strip, section tabs, page, action bar, update banner */
+  grid-template-rows: 30px auto minmax(0, 1fr) auto auto;
+}
+.app-frame > .titlebar {
+  grid-column: 2;
+}
+.app-frame > .top {
+  grid-column: 1;
+  grid-row: 1 / -1;
+}
+.app-frame > #section-tabs {
+  grid-column: 2;
+  grid-row: 2;
+}
+.app-frame > .canvas {
+  grid-column: 2;
+  grid-row: 3;
+  min-height: 0;
+}
+.app-frame > .actionbar {
+  grid-column: 2;
+  grid-row: 4;
+}
+.app-frame > .update-banner {
+  grid-column: 2;
+  grid-row: 5;
+}
+
+/* ------------------------------------------------------------------- rail */
+.top {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0;
+  height: auto;
+  padding: 22px 14px 18px;
+  border-right: 1px solid var(--border);
+  background:
+    radial-gradient(120% 220px at 50% 0, color-mix(in srgb, var(--horn) 9%, transparent), transparent 70%),
+    var(--bg-elevated);
+}
+.brand {
+  flex-direction: column;
+  gap: 6px;
+  margin: 0 0 26px;
+}
+.brand .brand-mark {
+  width: 76px;
+  height: 76px;
+  object-fit: contain;
+  -webkit-user-drag: none;
+}
+.brand b {
+  font: 800 25px/1 Archivo, system-ui;
+  font-stretch: 125%;
+  letter-spacing: 0.01em;
+  color: var(--fg);
+}
+/* The logo's own colouring of the name: VI in rune green. */
+.brand .vi {
+  color: var(--accent);
+}
+
+.top .nav {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 4px;
+  height: auto;
+  padding: 0;
+  overflow: visible;
+  white-space: normal;
+}
+.nv {
+  height: 44px;
+  padding: 0 14px 0 18px;
+  border-radius: 8px;
+  font: 600 16px/1 Archivo, var(--font-sans);
+  font-stretch: 108%;
+  text-transform: none;
+  letter-spacing: 0;
+  color: var(--fg-muted);
+  transition: color 0.15s, background-color 0.15s;
+}
+.nv:hover {
+  color: var(--fg);
+  background: color-mix(in srgb, var(--surface) 60%, transparent);
+}
+.nv[aria-selected='true'] {
+  color: var(--fg);
+}
+/* The chosen view: a raised plate with a green edge, sliding down the rail. */
+.top .slab {
+  inset: 0 0 auto 0;
+  width: 100%;
+  height: var(--h, 0px);
+  transform: translateY(var(--y, 0px));
+  border-radius: 8px;
+  background: var(--surface-hover);
+  box-shadow: inset 3px 0 0 var(--accent);
+  transition:
+    transform 0.25s var(--ease),
+    height 0.25s var(--ease);
+}
+.top .badge {
+  inset: 50% 12px auto auto;
+  transform: translateY(-50%);
+}
+.top .grow {
+  flex: 1;
+}
+
+/* --------------------------------------------------- upright, not slanted */
+.top .rail-link > *,
+.look span,
+.look canvas,
+#row-console .seg-btn > *,
+.fact-mark svg,
+#topbar-launch > * {
+  transform: none;
+}
+#launch-more svg {
+  transform: rotate(180deg);
+}
+.looks .look[aria-checked='true'],
+.looks button.look[aria-checked='true']:hover:enabled,
+#row-console .seg-btn[aria-checked='true'] {
+  background: var(--slab);
+  color: var(--accent-fg);
+}
+.look span {
+  font: 800 19px/1.2 Archivo, var(--font-sans);
+  font-stretch: 118%;
+  letter-spacing: 0;
+}
+
+/* ------------------------------------------------------------------- Play */
+#topbar-launch {
+  font: 800 21px/1 Archivo, var(--font-sans);
+  font-stretch: 125%;
+  letter-spacing: 0.02em;
+  text-transform: none;
+  box-shadow: 0 0 22px -6px color-mix(in srgb, var(--accent) 70%, transparent);
+}
+#topbar-launch:not(:disabled):not(.is-running):hover,
+#launch-more:not(:disabled):hover {
+  background: color-mix(in srgb, var(--accent), white 14%);
+}
+#topbar-launch:disabled,
+#launch-more:disabled,
+#topbar-launch.is-running {
+  box-shadow: inset 0 0 0 1px var(--border);
+}
+#topbar-launch:focus-visible,
+#launch-more:focus-visible {
+  outline: 2px solid var(--horn);
+  outline-offset: 3px;
+}
+
+/* A small window keeps the rail, narrower. */
+@media (max-width: 900px) {
+  :root {
+    --rail: 168px;
+  }
+  .brand .brand-mark {
+    width: 60px;
+    height: 60px;
+  }
+}
+
+/* ----------------------------------------------------- community, at foot */
+.top .rail-links {
+  height: auto;
+  overflow: visible;
+  clip-path: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 12px;
+}
+.top .rail-link {
+  width: 100%;
+  height: 40px;
+  min-height: 40px;
+  justify-content: flex-start;
+  padding: 0 12px;
+  border-radius: 8px;
+  transform: none;
+}
+.top .rail-link:hover {
+  transform: translateY(-1px);
+}
+.top .rail-link-text {
+  flex-direction: column;
+  align-items: flex-start;
+}
+.top .rail-link-text strong {
+  font: 700 13px/1.1 var(--font-sans);
+  text-transform: none;
+}
+.top .rail-link-text small {
+  display: block;
+  font: 500 11px/1.2 var(--font-sans);
+}
