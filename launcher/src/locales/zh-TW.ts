@@ -2060,4 +2060,12 @@ export default {
   "Mods are off": "模組已關閉",
   "Add a mod": "新增模組",
   "Open mods folder": "開啟模組資料夾",
+  "Even frame pacing": "均勻影格節奏",
+  "Evens out frame times at low frame rates. Motion looks smoother, and the average frame rate drops a little.": "在低影格率下讓影格時間保持均勻。畫面更流暢，平均影格率略為下降。",
+  "Sharper textures": "更清晰的材質",
+  "16x texture filtering: roads, floors and walls stay sharp further away. Uses almost no GPU time and no video memory.": "16 倍材質過濾：道路、地面和牆壁在更遠處依然清晰。幾乎不占用 GPU 時間，也不占用顯示記憶體。",
+  "Power": "電源",
+  "On battery: Windows slows the CPU down a lot. Plug in the charger before playing.": "使用電池：Windows 會大幅降低 CPU 速度。遊戲前請接上充電器。",
+  "Power mode is Best power efficiency, which slows the CPU down. Choose Best performance in Settings → System → Power.": "電源模式為「最佳電源效率」，會降低 CPU 速度。請在 設定 → 系統 → 電源 中選擇「最佳效能」。",
+  "The game is limited by the CPU on most PCs. Best performance in Settings → System → Power lets it run faster, mainly on laptops.": "在大多數電腦上，遊戲受 CPU 限制。在 設定 → 系統 → 電源 中選擇「最佳效能」可讓它跑得更快，筆電尤其明顯。",
 } satisfies Record<string, string>

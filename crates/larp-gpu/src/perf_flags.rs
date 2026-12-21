@@ -23,6 +23,16 @@ fn flag_on(value: Option<&std::ffi::OsStr>) -> bool {
         .is_none_or(|v| v != "0" && !v.eq_ignore_ascii_case("off"))
 }
 
+/// A bind with the same host list and the same bound heaps as the last one
+/// takes the view heap's table address that [`crate::draw`]'s `heap_buffers`
+/// and `view_shifts` found then, without looking the heap up again
+/// (`LARP_FAST_HEAP_TABLES`, default on; adapted from AMER, MorizBrasco, GPL-3.0).
+#[inline]
+pub(crate) fn fast_heap_tables() -> bool {
+    static ON: OnceLock<bool> = OnceLock::new();
+    env_bool(&ON, "LARP_FAST_HEAP_TABLES", "fast heap table check")
+}
+
 /// Texture events' upload arenas (`crate::texevents`): one thread makes the
 /// next arena while the others wait for it, arenas made and not needed are
 /// kept as spares, and the next is made in the background while the current

@@ -108,6 +108,10 @@ pub struct LaunchOptions {
     pub weather_fix: bool,
     /// Restore missing rainfall during free roam.
     pub rain_fix: bool,
+    /// Hold early frames to an even rhythm (`LARP_EVEN_PACE`).
+    pub even_pace: bool,
+    /// At least 16x filtering on the title's anisotropic samplers (`LARP_FORCE_AF`).
+    pub sharp_textures: bool,
     pub gpu_crash_diagnostics: bool,
     #[serde(flatten, with = "ds_input")]
     pub ds_input: PlayStationInput,
@@ -187,6 +191,8 @@ impl Default for LaunchOptions {
             async_compute: true,
             weather_fix: false,
             rain_fix: false,
+            even_pace: false,
+            sharp_textures: false,
             gpu_crash_diagnostics: false,
             ds_input: PlayStationInput::Auto,
             ds_triggers: true,

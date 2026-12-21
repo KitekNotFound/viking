@@ -167,6 +167,11 @@ const MISS_DIR: &str = "miss";
 /// The header the miss builds put first (`shaders/norq/miss_queries.hlsli`).
 const MISS_HEADER: &str = "norq/miss_queries.hlsli";
 
+/// The programs whose miss build is told every ray hit (`VIKING_MISS_OCCLUDED` in the header):
+/// the irradiance cache's sun visibility. The same list as `larp_shader::MISS_OCCLUDED`, which
+/// a `larp-gpu` test checks against this one.
+const OCCLUDED_MISS: &[&str] = &["f607780aa8e502d0.compute", "5f13c9550dc4ab39.compute"];
+
 /// `text` with every `RayQuery<...>` spelled `VikingMissQuery` (the header's stand-in), and
 /// whether there was one. The flags inside the angle brackets hold no `>`.
 fn miss_text(text: &str) -> (String, bool) {
@@ -216,7 +221,9 @@ fn miss_sources(shaders: &Path, sources: &[PathBuf], into: &Path) -> Result<Vec<
         let traces = traces || text.contains("RaytracingAccelerationStructure");
         let to = into.join(file);
         if kind == "hlsl" && traces {
-            write_if_changed(&to, &format!("#include \"{header}\"\n{text}"))?;
+            let name = file.trim_end_matches(".hlsl");
+            let occluded = if OCCLUDED_MISS.contains(&name) { "#define VIKING_MISS_OCCLUDED 1\n" } else { "" };
+            write_if_changed(&to, &format!("{occluded}#include \"{header}\"\n{text}"))?;
             programs.push((to, file.trim_end_matches(".hlsl").to_owned()));
         } else {
             write_if_changed(&to, &text)?;

@@ -1831,4 +1831,12 @@ export default {
   "Mods are off": "Modlar kapalı",
   "Add a mod": "Mod ekle",
   "Open mods folder": "Mod klasörünü aç",
+  "Even frame pacing": "Dengeli kare temposu",
+  "Evens out frame times at low frame rates. Motion looks smoother, and the average frame rate drops a little.": "Düşük kare hızlarında kare sürelerini eşitler. Hareket daha akıcı görünür, ortalama kare hızı biraz düşer.",
+  "Sharper textures": "Daha keskin dokular",
+  "16x texture filtering: roads, floors and walls stay sharp further away. Uses almost no GPU time and no video memory.": "16x doku filtreleme: yollar, zeminler ve duvarlar daha uzakta da keskin kalır. GPU zamanı neredeyse harcamaz, video belleği kullanmaz.",
+  "Power": "Güç",
+  "On battery: Windows slows the CPU down a lot. Plug in the charger before playing.": "Pil gücünde: Windows CPU'yu çok yavaşlatır. Oynamadan önce şarj cihazını takın.",
+  "Power mode is Best power efficiency, which slows the CPU down. Choose Best performance in Settings → System → Power.": "Güç modu En iyi güç verimliliği, bu CPU'yu yavaşlatır. Ayarlar → Sistem → Güç bölümünden En iyi performans'ı seçin.",
+  "The game is limited by the CPU on most PCs. Best performance in Settings → System → Power lets it run faster, mainly on laptops.": "Çoğu bilgisayarda oyunu CPU sınırlar. Ayarlar → Sistem → Güç bölümündeki En iyi performans, özellikle dizüstülerde daha hızlı çalışmasını sağlar.",
 } satisfies Record<string, string>

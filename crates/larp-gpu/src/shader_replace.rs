@@ -1182,9 +1182,17 @@ impl File {
 /// runs in its place. Returns (swapped, dropped).
 fn take_miss_variants(dir: &Path, files: &mut HashMap<ReplacementKey, File>, bundled: bool) -> (usize, usize) {
     let (mut swapped, mut dropped) = (0, 0);
-    files.retain(|_, file| {
+    // `LARP_MISS_SUN_GI=1`: the sun visibility miss builds answer "blocked", which is not
+    // asked for, so the translation (which answers a miss then) runs instead.
+    let sun_lit = !larp_shader::miss_sun_occluded_active();
+    files.retain(|key, file| {
         if !file.traces() {
             return true;
+        }
+        if sun_lit && larp_shader::MISS_OCCLUDED.contains(&key.0.0) {
+            dropped += 1;
+            tracing::info!(file = %file.path.display(), "LARP_MISS_SUN_GI: the translation's sun visibility is used");
+            return false;
         }
         let Some(name) = file.path.file_name() else {
             dropped += 1;
@@ -1772,6 +1780,26 @@ pub(crate) fn report() {
 mod tests {
     use super::{File, ReplacementHash, Replacements, SHADOW, key, retired};
     use std::sync::OnceLock;
+
+    /// The miss builds told every ray hit (`apps/larp/build.rs` `OCCLUDED_MISS`) are the
+    /// programs the translator answers "blocked" for (`larp_shader::MISS_OCCLUDED`).
+    #[test]
+    fn occluded_miss_builds_match_the_translator() {
+        let build = include_str!("../../../apps/larp/build.rs");
+        let at = build.find("const OCCLUDED_MISS").expect("the list");
+        let line = &build[at..at + build[at..].find(';').expect("its end")];
+        let named: Vec<u64> = line
+            .split('"')
+            .skip(1)
+            .step_by(2)
+            .map(|n| u64::from_str_radix(n.trim_end_matches(".compute"), 16).expect("a hash"))
+            .collect();
+        assert_eq!(named, larp_shader::MISS_OCCLUDED);
+        for &h in larp_shader::MISS_OCCLUDED {
+            let source = format!("{}/../../shaders/replace/{h:016x}.compute.hlsl", env!("CARGO_MANIFEST_DIR"));
+            assert!(std::path::Path::new(&source).is_file(), "{source}");
+        }
+    }
 
     #[test]
     fn facial_rig_requires_wave64_on_wine_and_the_portable_heap_layout() {

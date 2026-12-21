@@ -132,6 +132,9 @@ export function smartFrameGeneration(enabled = true): GraphicsPreset {
 // these keys take effect after the title restarts (`When::Reset`) or at once.
 const vram4Settings: Values = {
   upscaler: 'fsr',
+  // FSR Performance draws 960x540 for a 1080p window: RCAS a little stronger than the
+  // default 0.2 brings back edges for well under a millisecond.
+  upscaler_sharpening: '0.4',
   frame_generation: 'off',
   frame_rate: '30',
   texture_detail: '2 levels down',
@@ -168,7 +171,7 @@ export function graphicsPresets() {
         crowd_density: profile.density, traffic_density: profile.density, ...vram4Settings,
       }
       for (const key of pins) delete settings[key]
-      return { ...profile, launch: { console: 'series-s' } as Partial<LaunchOptions>, settings }
+      return { ...profile, launch: { console: 'series-s', sharpTextures: true } as Partial<LaunchOptions>, settings }
     }
     const settings: Values = {
       ...fg.settings,
@@ -178,7 +181,8 @@ export function graphicsPresets() {
       crowd_density: profile.density, traffic_density: profile.density,
     }
     for (const key of pins) delete settings[key]
-    return { ...profile, launch: fg.launch, settings }
+    // 16x texture filtering costs next to nothing on any card these presets are for.
+    return { ...profile, launch: { ...fg.launch, sharpTextures: true }, settings }
   })
 }
 

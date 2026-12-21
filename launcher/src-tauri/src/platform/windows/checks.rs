@@ -537,6 +537,67 @@ pub(crate) fn check_controllers(procs: &[String]) -> Check {
     }
 }
 
+/// How Windows powers the CPU right now, for the "power" row.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) struct Power {
+    /// Running on battery: laptops hold the CPU far below its boost clock.
+    pub battery: bool,
+    /// The power mode is "Best power efficiency" (Settings → System → Power).
+    pub efficiency: bool,
+    /// The power mode is "Best performance".
+    pub best: bool,
+}
+
+/// The overlay GUID of Windows' "Best power efficiency" power mode.
+const EFFICIENCY_OVERLAY: &str = "961cc777-2547-4f9d-8174-7d86181b8a7a";
+/// The overlay GUID of "Best performance".
+const BEST_OVERLAY: &str = "ded574b5-45a0-4f42-8737-46345c09c238";
+
+/// VIking: the game is CPU-limited on most PCs, so a laptop on battery or in the efficiency
+/// power mode loses a large share of its frame rate. Advice only: nothing is changed.
+pub(crate) fn power_check(power: Power) -> Option<Check> {
+    let (status, detail) = match power {
+        Power { battery: true, .. } => (Status::Warn, "On battery: Windows slows the CPU down a lot. Plug in the charger before playing."),
+        Power { efficiency: true, .. } => (Status::Warn, "Power mode is Best power efficiency, which slows the CPU down. Choose Best performance in Settings → System → Power."),
+        Power { best: false, .. } => (Status::Info, "The game is limited by the CPU on most PCs. Best performance in Settings → System → Power lets it run faster, mainly on laptops."),
+        Power { best: true, .. } => return None,
+    };
+    Some(Check::new("power", "Power", status, detail))
+}
+
+pub(crate) fn power_state() -> Power {
+    use windows::Win32::System::Power::{GetSystemPowerStatus, SYSTEM_POWER_STATUS};
+    use windows::Win32::System::Registry::{HKEY_LOCAL_MACHINE, RRF_RT_REG_SZ, RegGetValueW};
+    use windows::core::{HSTRING, w};
+
+    let mut status = SYSTEM_POWER_STATUS::default();
+    // SAFETY: status is a valid, writable SYSTEM_POWER_STATUS.
+    let battery = unsafe { GetSystemPowerStatus(&mut status) }.is_ok() && status.ACLineStatus == 0;
+    let value = HSTRING::from(if battery { "ActiveOverlayDcPowerScheme" } else { "ActiveOverlayAcPowerScheme" });
+    let mut data = [0u16; 64];
+    let mut size = std::mem::size_of_val(&data) as u32;
+    // SAFETY: size is the writable byte capacity of data; both names are NUL-terminated.
+    let read = unsafe {
+        RegGetValueW(
+            HKEY_LOCAL_MACHINE,
+            w!(r"SYSTEM\CurrentControlSet\Control\Power\User\PowerSchemes"),
+            &value,
+            RRF_RT_REG_SZ,
+            None,
+            Some(data.as_mut_ptr().cast()),
+            Some(&mut size),
+        )
+    };
+    let overlay = read.is_ok().then(|| String::from_utf16_lossy(&data[..(size as usize / 2).min(data.len())]));
+    let overlay = overlay.unwrap_or_default();
+    let mode = overlay.trim_end_matches('\0');
+    Power {
+        battery,
+        efficiency: mode.eq_ignore_ascii_case(EFFICIENCY_OVERLAY),
+        best: mode.eq_ignore_ascii_case(BEST_OVERLAY),
+    }
+}
+
 pub(crate) fn check_overlays(procs: &[String]) -> Option<Check> {
     let found = running(OVERLAYS, procs);
     (!found.is_empty()).then(|| {
@@ -652,6 +713,7 @@ pub(crate) fn run_checks(config: &Config, root: &Path, console: &str, texture: &
     checks.push(check_shader_replace(config, root));
     checks.push(check_controllers(&procs));
     checks.extend(check_overlays(&procs));
+    checks.extend(power_check(power_state()));
     checks.push(check_memory(&facts, &config.paths.cache_dir));
     checks
 }

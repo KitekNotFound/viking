@@ -482,6 +482,18 @@ foreach ($source in $sources) {
     }
 }
 
+# VIking: the build of each tracing replacement for cards without DXR (LARP_RAY_QUERIES=miss,
+# apps/larp/build.rs). Shipped in shader-replace/miss/, outside SHADER_PACK_SHA256 (the
+# launcher pins the main pack only). Without them the miss mode drops those replacements.
+$missFiles = [ordered]@{}
+foreach ($source in $sources | Where-Object Extension -EQ '.hlsl') {
+    $name = 'miss/' + [IO.Path]::ChangeExtension($source.Name, '.dxil')
+    if (Test-Path -LiteralPath (Join-Path $shaderOutput $name) -PathType Leaf) {
+        $missFiles[$name] = Get-ShaderOutput $source $name
+    }
+}
+if ($missFiles.Count -eq 0) { throw 'No shader-replace/miss builds found. Rebuild before packaging.' }
+
 # Verify launcher/src-tauri/src/pcsetup.rs SHADER_PACK_SHA256 matches the compiled
 # shader pack (name, NUL, raw file SHA-256 in ordinal byte order) so a release can
 # never ship with a stale fingerprint that flags healthy installs as "Fix needed".
@@ -563,6 +575,16 @@ if (Test-Path -LiteralPath $release) {
         }
         if ($item.PSIsContainer -and $subfolders.ContainsKey($item.Name)) {
             foreach ($file in Get-ChildItem -LiteralPath $item.FullName -Force) {
+                if ($item.Name -eq 'shader-replace' -and $file.PSIsContainer -and $file.Name -eq 'miss' -and
+                    -not ($file.Attributes -band [IO.FileAttributes]::ReparsePoint)) {
+                    foreach ($miss in Get-ChildItem -LiteralPath $file.FullName -Force) {
+                        if ($miss.PSIsContainer -or ($miss.Attributes -band [IO.FileAttributes]::ReparsePoint) -or
+                            $miss.Name -notmatch '^[0-9a-f]{16}\.(compute|pixel|vertex|mesh)\.dxil$') {
+                            throw "Move '$($miss.FullName)' out of the release folder before rebuilding."
+                        }
+                    }
+                    continue
+                }
                 if ($item.Name -eq 'shader-replace' -and $file.PSIsContainer -and $file.Name -eq 'nvidia-od' -and
                     -not ($file.Attributes -band [IO.FileAttributes]::ReparsePoint)) {
                     foreach ($od in Get-ChildItem -LiteralPath $file.FullName -Force) {
@@ -608,12 +630,17 @@ try {
     foreach ($name in $shaderFiles.Keys) {
         Copy-Item -LiteralPath $shaderFiles[$name].FullName -Destination (Join-Path $payload "shader-replace/$name")
     }
+    New-Item -ItemType Directory -Path (Join-Path $payload 'shader-replace\miss') | Out-Null
+    foreach ($name in $missFiles.Keys) {
+        Copy-Item -LiteralPath $missFiles[$name].FullName -Destination (Join-Path $payload "shader-replace/$name")
+    }
 
     Add-Type -AssemblyName System.IO.Compression
     Add-Type -AssemblyName System.IO.Compression.FileSystem
     $zip = Join-Path $stage $zipName
     $entryNames = @('viking.exe', 'viking-launcher.exe') + @($copies.Keys) +
-        @($shaderFiles.Keys | ForEach-Object { "shader-replace/$_" })
+        @($shaderFiles.Keys | ForEach-Object { "shader-replace/$_" }) +
+        @($missFiles.Keys | ForEach-Object { "shader-replace/$_" })
     $archive = [IO.Compression.ZipFile]::Open($zip, [IO.Compression.ZipArchiveMode]::Create)
     try {
         foreach ($entryName in $entryNames) {
@@ -662,6 +689,7 @@ try {
         if ($shaderFiles.Contains("nvidia-od/$shadowName")) {
             $deletes += 'RMDir "$INSTDIR\shader-replace\nvidia-od"'
         }
+        $deletes += 'RMDir "$INSTDIR\shader-replace\miss"'
         Set-Content -LiteralPath $uninstallFiles -Value $deletes -Encoding ascii
         Invoke-Build $repo @{} {
             & $makensis /V2 "/DVERSION=$version" "/DPAYLOAD=$payload" "/DICON=$icon" "/DOUTFILE=$setup" "/DUNINSTALL_FILES=$uninstallFiles" $nsi

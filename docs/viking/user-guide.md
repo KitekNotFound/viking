@@ -247,6 +247,10 @@ Optional environment variables for troubleshooting are listed below. Restart the
 
 | Variable | Effect |
 | --- | --- |
+| `LARP_FORCE_AF=16` | At least 16x filtering on the game's anisotropic samplers (Settings → Performance → Sharper textures). `1` to `16`; unset leaves the game's choice. |
+| `LARP_EVEN_PACE=1` | Hold frames that would come too early, for smoother motion at low frame rates (Settings → Performance → Even frame pacing). Costs a little average FPS. |
+| `LARP_MISS_SUN_GI=1` | On a card without ray tracing, let the sun light indoor indirect light and fog again (the old, brighter look). |
+| `LARP_FAST_HEAP_TABLES=0` | Look the descriptor heap up on every draw again (turns off a CPU saving, for comparison). |
 | `LARP_HITCH_MS=100` | Log frames of 100 ms or longer. Set to `0` to disable these reports. |
 | `LARP_HOST_RAM_FLOOR_MB=768` | Skip new optional GPU copies when free system memory drops below 768 MiB. Off by default. Host copies may take more memory and run slower. |
 | `LARP_THIN_PRIORITY=normal` | Restore the previous translator thread priority and Windows power policy. |

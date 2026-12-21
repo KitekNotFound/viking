@@ -30,6 +30,13 @@ include!(concat!(env!("OUT_DIR"), "/shipped_shaders.rs"));
 
 pub(crate) const SHADOW_OD: &str = "nvidia-od/191ecaed66eea3b1.compute.dxil";
 
+/// A file of `shader-replace/miss/`: the build of a tracing replacement for cards without
+/// DXR (VIking's miss mode), `<16 hex digits>.<stage>.dxil` of a shipped replacement. Not
+/// part of [`SHADER_PACK_SHA256`].
+pub(crate) fn miss_shader_name(name: &str) -> bool {
+    name.ends_with(".dxil") && RELEASE_SHADERS.binary_search(&name).is_ok()
+}
+
 // The published v0.7.7 pack (updated water replacement shaders, unchanged in v0.7.8).
 // Pin one digest over the sorted release manifest (name, NUL, binary SHA-256), including
 // the guarded variant. Regenerate with bundled_shader_fingerprint when shipping changed
@@ -260,6 +267,15 @@ fn only_bundled_members(dir: &Path) -> bool {
         let Ok(entry) = entry else { return false };
         let path = entry.path();
         let Some(meta) = unlinked_metadata(&path) else { return false };
+        if meta.is_dir() && entry.file_name() == "miss" {
+            let Ok(mut builds) = fs::read_dir(path) else { return false };
+            return builds.all(|file| {
+                file.is_ok_and(|file| {
+                    file.file_name().to_str().is_some_and(miss_shader_name)
+                        && unlinked_metadata(&file.path()).is_some_and(|m| m.is_file())
+                })
+            });
+        }
         if meta.is_dir() && entry.file_name() == "nvidia-od" {
             let Ok(mut variants) = fs::read_dir(path) else { return false };
             return variants.all(|file| {

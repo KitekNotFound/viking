@@ -653,10 +653,12 @@ pub(crate) struct State {
     /// The root arguments the host list has under those root signatures.
     sent: Sent,
     host_heaps: [usize; 2],
-    /// The host list ([`HostList::id`]) and the view heap's table (its GPU
-    /// address) that [`State::heap_buffers`] and [`State::view_shifts`] last
-    /// asked the list about: a bind of the same takes no lock of the list's.
-    heap_tables: [(u64, u64); 2],
+    /// The host list ([`HostList::id`]), the bound heaps (`heaps`) and the
+    /// view heap's table (its GPU address) that [`State::heap_buffers`] and
+    /// [`State::view_shifts`] last asked the list about: a bind of the same
+    /// takes no lock of the list's, and with the same heaps no heap lookup
+    /// (`crate::perf_flags::fast_heap_tables`).
+    heap_tables: [(u64, [usize; 2], u64); 2],
     /// The dynamic slots the list holds: title heap, first, count; given
     /// back when the list has run, is reset or released.
     dynamic: Vec<(usize, u32, u32)>,
@@ -6026,7 +6028,7 @@ impl State {
         *host_pipeline = 0;
         *host_roots = [0; 2];
         *host_heaps = [0; 2];
-        *heap_tables = [(0, 0); 2];
+        *heap_tables = [(0, [0; 2], 0); 2];
         dynamic.reuse();
         held.reuse();
         *held_raw_bufs = HeldRawBufs::default();
@@ -8118,7 +8120,21 @@ impl State {
     /// the view heap: the GPU address of the bound view heap's table of raw
     /// view shifts by host slot (`larp_shader::emit::SLOT_SHIFTS`), held
     /// by `list`.
+    /// The table address [`State::heap_buffers`] (`which` 0) or [`State::view_shifts`]
+    /// (1) found for this list with these same heaps bound, when it was found: a heap
+    /// object keeps its tables for its life, so the lookup would find the same. Adapted
+    /// from AMER (MorizBrasco), GPL-3.0. `None`: look it up.
+    #[inline]
+    fn same_heap_table(&self, which: usize, list: &HostList) -> Option<u64> {
+        let (id, heaps, gpu) = self.heap_tables[which];
+        (gpu != 0 && id == list.id() && heaps == self.heaps && crate::perf_flags::fast_heap_tables())
+            .then_some(gpu)
+    }
+
     fn view_shifts(&mut self, list: &HostList) -> Option<u64> {
+        if let Some(gpu) = self.same_heap_table(1, list) {
+            return Some(gpu);
+        }
         let heap = self
             .heaps
             .iter()
@@ -8127,7 +8143,7 @@ impl State {
             .find(|h| !h.samplers())?;
         let host = heap.host()?;
         let gpu = host.shifts_gpu()?;
-        let asked = (list.id(), gpu);
+        let asked = (list.id(), self.heaps, gpu);
         if self.heap_tables[1] == asked {
             return Some(gpu);
         }
@@ -8154,6 +8170,9 @@ impl State {
     /// title writes recorded later in the same list are not seen.
     fn heap_buffers(&mut self, list: &HostList) -> Option<u64> {
         let _zone = larp_tracy::zone_fine!("draw: heap buffer views pass");
+        if let Some(gpu) = self.same_heap_table(0, list) {
+            return Some(gpu);
+        }
         let heap = self
             .heaps
             .iter()
@@ -8162,7 +8181,7 @@ impl State {
             .find(|h| !h.samplers())?;
         let host = heap.host()?;
         let gpu = host.strides_gpu()?;
-        let asked = (list.id(), gpu);
+        let asked = (list.id(), self.heaps, gpu);
         if self.heap_tables[0] == asked {
             return Some(gpu);
         }

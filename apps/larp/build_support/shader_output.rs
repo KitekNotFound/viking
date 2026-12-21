@@ -9,6 +9,11 @@ pub fn stage(dir: &Path, built: &[PathBuf]) -> io::Result<bool> {
     match fs::create_dir(dir) {
         Ok(()) => fs::create_dir(&marker)?,
         Err(e) if e.kind() == ErrorKind::AlreadyExists => {
+            // A folder staged before the rename from VODKA carries the old marker.
+            let legacy = dir.join(".vodka-build");
+            if !marker.exists() && legacy.is_dir() && !legacy.is_symlink() && !dir.is_symlink() {
+                fs::rename(&legacy, &marker)?;
+            }
             if !marker.is_dir() || dir.is_symlink() || marker.is_symlink() {
                 return Ok(false);
             }

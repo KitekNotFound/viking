@@ -1831,4 +1831,12 @@ export default {
   "Mods are off": "Los mods están desactivados",
   "Add a mod": "Añadir un mod",
   "Open mods folder": "Abrir carpeta de mods",
+  "Even frame pacing": "Ritmo de fotogramas uniforme",
+  "Evens out frame times at low frame rates. Motion looks smoother, and the average frame rate drops a little.": "Iguala los tiempos de fotograma con tasas bajas. El movimiento se ve más fluido y la media de fotogramas baja un poco.",
+  "Sharper textures": "Texturas más nítidas",
+  "16x texture filtering: roads, floors and walls stay sharp further away. Uses almost no GPU time and no video memory.": "Filtrado de texturas 16x: carreteras, suelos y paredes se ven nítidos a más distancia. Casi no usa la GPU ni memoria de vídeo.",
+  "Power": "Energía",
+  "On battery: Windows slows the CPU down a lot. Plug in the charger before playing.": "Con batería: Windows ralentiza mucho la CPU. Conecta el cargador antes de jugar.",
+  "Power mode is Best power efficiency, which slows the CPU down. Choose Best performance in Settings → System → Power.": "El modo de energía es Máxima eficiencia energética, que ralentiza la CPU. Elige Máximo rendimiento en Configuración → Sistema → Energía.",
+  "The game is limited by the CPU on most PCs. Best performance in Settings → System → Power lets it run faster, mainly on laptops.": "En la mayoría de PC la CPU limita el juego. Máximo rendimiento en Configuración → Sistema → Energía la deja ir más rápido, sobre todo en portátiles.",
 } satisfies Record<string, string>

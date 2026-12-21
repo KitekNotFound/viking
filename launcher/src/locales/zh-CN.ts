@@ -2020,4 +2020,12 @@ export default {
   "Mods are off": "模组已关闭",
   "Add a mod": "添加模组",
   "Open mods folder": "打开模组文件夹",
+  "Even frame pacing": "均匀帧节奏",
+  "Evens out frame times at low frame rates. Motion looks smoother, and the average frame rate drops a little.": "在低帧率下使帧时间保持均匀。画面更流畅，平均帧率略有下降。",
+  "Sharper textures": "更清晰的纹理",
+  "16x texture filtering: roads, floors and walls stay sharp further away. Uses almost no GPU time and no video memory.": "16 倍纹理过滤：道路、地面和墙壁在更远处依然清晰。几乎不占用 GPU 时间，也不占用显存。",
+  "Power": "电源",
+  "On battery: Windows slows the CPU down a lot. Plug in the charger before playing.": "使用电池：Windows 会大幅降低 CPU 速度。游戏前请接上充电器。",
+  "Power mode is Best power efficiency, which slows the CPU down. Choose Best performance in Settings → System → Power.": "电源模式为“最佳能效”，会降低 CPU 速度。请在 设置 → 系统 → 电源 中选择“最佳性能”。",
+  "The game is limited by the CPU on most PCs. Best performance in Settings → System → Power lets it run faster, mainly on laptops.": "在大多数电脑上，游戏受 CPU 限制。在 设置 → 系统 → 电源 中选择“最佳性能”可让它运行更快，笔记本尤其明显。",
 } satisfies Record<string, string>

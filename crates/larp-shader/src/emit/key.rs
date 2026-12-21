@@ -44,6 +44,8 @@ pub const LATER_SWITCHES: &[&str] = &[
     "LARP_WATER_TAPS",
     // VIking: every ray-query site a miss, for cards without DXR (`lower::rayquery::miss_all`).
     "LARP_RAY_QUERIES",
+    // VIking, from AURA: the sun visibility rays answer "blocked" in miss mode unless set.
+    "LARP_MISS_SUN_GI",
 ];
 pub const EMULATION: &[&str] = &[
     "LARP_VIEW_LIMIT",

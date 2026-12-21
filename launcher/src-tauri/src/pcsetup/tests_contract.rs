@@ -35,6 +35,7 @@ fn windows_check_ids_and_fix_metadata() {
         check_shader_replace(&Config::default(), root),
         check_controllers(&["ds4windows.exe".into()]),
         check_overlays(&["rtss.exe".into()]).unwrap(),
+        power_check(Power { battery: true, efficiency: false, best: true }).unwrap(),
         check_memory(&facts, Path::new("")),
     ];
     let actual = checks.map(|c| (c.id, c.status, c.fix, c.admin, c.reboot));
@@ -61,6 +62,7 @@ fn windows_check_ids_and_fix_metadata() {
             ("shaders", Bad, Some("Remove foreign shaders"), false, false),
             ("remappers", Warn, None, false, false),
             ("overlays", Warn, None, false, false),
+            ("power", Warn, None, false, false),
             ("memory", Warn, None, false, false),
         ]
     );
@@ -76,6 +78,11 @@ fn unknown_or_satisfied_probes_do_not_offer_system_changes() {
     assert!(check_hags(&facts).is_none());
     assert!(check_preset(&facts, "series-s", "default").is_none());
     assert!(check_overlays(&[]).is_none());
+    assert!(power_check(Power { battery: false, efficiency: false, best: true }).is_none());
+    let efficiency = power_check(Power { battery: false, efficiency: true, best: false }).unwrap();
+    assert!(efficiency.detail.contains("Best performance") && efficiency.status == Status::Warn);
+    let balanced = power_check(Power { battery: false, efficiency: false, best: false }).unwrap();
+    assert_eq!((balanced.status, balanced.fix), (Status::Info, None));
     for (check, expected) in [
         (nvprofile_check(Some(0)), Status::Ok),
         (nvprofile_check(Some(3)), Status::Info),
@@ -117,6 +124,7 @@ fn only_system_fix_ids_are_authorized_and_only_two_require_a_runner() {
         "memory",
         "gamefiles",
         "overlays",
+        "power",
         "remappers",
         "HAGS",
         "shaders ",

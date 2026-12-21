@@ -199,6 +199,42 @@ pub fn ray_queries_miss(value: Option<&str>) -> bool {
     value.is_some_and(|v| v.trim().eq_ignore_ascii_case("miss"))
 }
 
+/// The irradiance cache's sun visibility programs (`IrradianceCache_ShadowTrace_WithFar` and
+/// `IrradianceCache_ShadowTrace`), whose rays under `LARP_RAY_QUERIES=miss` answer "blocked"
+/// ([`miss_sun_occluded_active`]). The replacement shaders' miss builds (`apps/larp/build.rs`
+/// `OCCLUDED_MISS`) name the same two.
+pub const MISS_OCCLUDED: &[u64] = &[0xf607_780a_a8e5_02d0, 0x5f13_c955_0dc4_ab39];
+
+/// Whether a `LARP_MISS_SUN_GI` value keeps the sun's bounce lit in miss mode: `1`, `on`,
+/// `true` or `yes`, any case.
+pub fn miss_sun_gi_kept(value: Option<&str>) -> bool {
+    value.is_some_and(|v| matches!(v.trim().to_ascii_lowercase().as_str(), "1" | "on" | "true" | "yes"))
+}
+
+/// Whether the sun visibility rays of [`MISS_OCCLUDED`] answer a hit (from AURA's
+/// `OCCLUDED_WALKS`). With every ray a miss, the irradiance cache asks whether the sun reaches
+/// each probe and is told yes everywhere, indoors too: in daytime every room's indirect light
+/// and fog are lit by the sun (white rooms, blown-out windows). Answering "blocked" leaves the
+/// sun to the cascaded shadow maps' direct light and the sky to the gather, which still misses.
+/// Only under [`ray_queries_miss_active`]; `LARP_MISS_SUN_GI=1` gives the old answer. Read once.
+pub fn miss_sun_occluded_active() -> bool {
+    static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *ON.get_or_init(|| {
+        ray_queries_miss_active() && !miss_sun_gi_kept(std::env::var("LARP_MISS_SUN_GI").ok().as_deref())
+    })
+}
+
+#[cfg(test)]
+#[test]
+fn miss_sun_gi_reads_only_yes_words() {
+    for yes in ["1", "on", "TRUE", " yes "] {
+        assert!(miss_sun_gi_kept(Some(yes)), "{yes:?}");
+    }
+    for no in [None, Some(""), Some("0"), Some("off"), Some("keep")] {
+        assert!(!miss_sun_gi_kept(no), "{no:?}");
+    }
+}
+
 /// Whether this process translates every ray-query site as a miss (`LARP_RAY_QUERIES=miss`),
 /// read once: the translator (`emit::lower::rayquery`) and `larp-gpu`'s replacement shaders
 /// must agree for the whole run, so both ask here. One of `emit::key::LATER_SWITCHES`.

@@ -7,6 +7,10 @@
 // translator's own miss path keeps too). The candidate and committed getters are never reached
 // on a miss; they return zeros so that each program still compiles unchanged.
 //
+// A program built with VIKING_MISS_OCCLUDED (the irradiance cache's sun visibility, from AURA)
+// is told every ray hit instead: COMMITTED_TRIANGLE_HIT at the ray's TMax. Otherwise the sun
+// would reach every probe, indoors too, and light rooms and fog in daytime.
+//
 // Structures are read as raw buffers: a program that only traces against one declares no
 // structure view, and the compiler drops the unused binding.
 #ifndef VIKING_MISS_QUERIES_HLSLI
@@ -24,7 +28,11 @@ struct VikingMissQuery
     void CommitNonOpaqueTriangleHit() {}
     void CommitProceduralPrimitiveHit(float t) {}
 
+#ifdef VIKING_MISS_OCCLUDED
+    uint CommittedStatus() { return COMMITTED_TRIANGLE_HIT; }
+#else
     uint CommittedStatus() { return COMMITTED_NOTHING; }
+#endif
     float CommittedRayT() { return tmax; }
     uint CommittedInstanceIndex() { return 0; }
     uint CommittedInstanceID() { return 0; }

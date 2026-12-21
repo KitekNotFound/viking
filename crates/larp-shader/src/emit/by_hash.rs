@@ -719,6 +719,8 @@ pub(super) struct Lowering {
     pub local_wave_body: Option<(usize, usize)>,
     pub rounded_points: bool,
     pub submerged_volume_columns: bool,
+    /// [`crate::MISS_OCCLUDED`]: its miss-mode rays answer a hit ([`crate::miss_sun_occluded_active`]).
+    pub occluded_rays: bool,
     /// Table view containing a scalar unsigned UAV: user-data index and table dword.
     pub uint_buffer: Option<(u8, u32)>,
 }
@@ -746,6 +748,7 @@ fn lowering_of(h: u64) -> Lowering {
             .map(|e| (e.1, e.2)),
         rounded_points: ROUNDED_POINT_SAMPLES.contains(&h) && rounded_point_samples_on(),
         submerged_volume_columns: h == SUBMERGED_VOLUME_COLUMNS && submerged_volume_columns_on(),
+        occluded_rays: crate::MISS_OCCLUDED.contains(&h) && crate::miss_sun_occluded_active(),
         uint_buffer: classifier_flags(h, classifier_uint()),
     }
 }
@@ -804,6 +807,7 @@ thread_local! {
             local_wave_body: None,
             rounded_points: false,
             submerged_volume_columns: false,
+            occluded_rays: false,
             uint_buffer: None,
         }) };
 }
@@ -1002,7 +1006,7 @@ pub fn rules_for(container: &[u8]) -> [u8; 32] {
         let Lowering {
             alike, halves, batch, counted, chosen_samplers, own_barriers, ordered_views, exchanged_adds,
             bounded_scalar_reads, cube_array_sample, local_wave_body, rounded_points,
-            submerged_volume_columns, uint_buffer,
+            submerged_volume_columns, occluded_rays, uint_buffer,
         } = l;
         f.u64(4);
         for on in [alike, halves, batch, counted, chosen_samplers] {
@@ -1041,6 +1045,9 @@ pub fn rules_for(container: &[u8]) -> [u8; 32] {
         }
         if submerged_volume_columns {
             f.u64(16);
+        }
+        if occluded_rays {
+            f.u64(17);
         }
         any = true;
     }

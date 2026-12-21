@@ -143,7 +143,9 @@ impl<'a> Lower<'a> {
     /// program's own code sees a miss everywhere.
     ///
     /// - Q (a site without a candidate body): `hit` false; a committed-t output keeps its
-    ///   value at E, as `output` selects it on a miss.
+    ///   value at E, as `output` selects it on a miss. In a program of
+    ///   [`crate::MISS_OCCLUDED`] (`by_hash` `occluded_rays`) the hit outputs say "blocked"
+    ///   instead, in the lanes the guard lets through; the committed t still keeps its entry.
     /// - E: nothing is traced; the query is recorded as untraced, for the steps after it.
     /// - P: the proceed flag is 0, so the program's candidate loop runs no step.
     /// - P', J: the loop body is never reached at run time; P' still writes zeros (no stale
@@ -158,8 +160,13 @@ impl<'a> Lower<'a> {
                 let guard = self.guard(b, i)?;
                 let fls = self.s.m.bool(false);
                 let t = site.needs_t().then(|| self.s.m.f32(0));
+                let occluded = super::super::by_hash::current_lowering().occluded_rays;
                 for &(reg, meaning) in site.outputs {
-                    let v = self.output(inst, reg, meaning, fls, t)?;
+                    let v = if occluded && meaning == Meaning::Hit {
+                        self.s.m.i32(1)
+                    } else {
+                        self.output(inst, reg, meaning, fls, t)?
+                    };
                     self.write_placed(inst, Reg::V(reg), v, guard);
                 }
             }

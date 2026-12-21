@@ -283,6 +283,15 @@ export const settingCopy: Record<string, SettingCopy> = {
       'Runs some GPU work in parallel for a higher frame rate. Turn off if the graphics driver crashes.',
     impact: { GPU: 2 },
   },
+  sharpTextures: {
+    label: 'Sharper textures',
+    description: '16x texture filtering: roads, floors and walls stay sharp further away. Uses almost no GPU time and no video memory.',
+  },
+  evenPace: {
+    label: 'Even frame pacing',
+    description: 'Evens out frame times at low frame rates. Motion looks smoother, and the average frame rate drops a little.',
+    tag: 'Beta',
+  },
   subrenderWorkers: {
     label: 'Rendering threads',
     description: 'How many CPU threads prepare frames for the GPU.',

@@ -1831,4 +1831,12 @@ export default {
   "Mods are off": "التعديلات متوقفة",
   "Add a mod": "إضافة تعديل",
   "Open mods folder": "فتح مجلد التعديلات",
+  "Even frame pacing": "إيقاع إطارات منتظم",
+  "Evens out frame times at low frame rates. Motion looks smoother, and the average frame rate drops a little.": "يوحّد أزمنة الإطارات عند معدلات الإطارات المنخفضة. تبدو الحركة أكثر سلاسة وينخفض متوسط معدل الإطارات قليلًا.",
+  "Sharper textures": "خامات أوضح",
+  "16x texture filtering: roads, floors and walls stay sharp further away. Uses almost no GPU time and no video memory.": "ترشيح خامات 16x: تبقى الطرق والأرضيات والجدران واضحة لمسافة أبعد. لا يستهلك تقريبًا وقت المعالج الرسومي ولا ذاكرة الفيديو.",
+  "Power": "الطاقة",
+  "On battery: Windows slows the CPU down a lot. Plug in the charger before playing.": "على البطارية: يبطئ Windows المعالج كثيرًا. صِل الشاحن قبل اللعب.",
+  "Power mode is Best power efficiency, which slows the CPU down. Choose Best performance in Settings → System → Power.": "وضع الطاقة هو أفضل كفاءة للطاقة، وهو يبطئ المعالج. اختر أفضل أداء من الإعدادات ← النظام ← الطاقة.",
+  "The game is limited by the CPU on most PCs. Best performance in Settings → System → Power lets it run faster, mainly on laptops.": "في معظم الأجهزة يحدّ المعالج من سرعة اللعبة. يتيح وضع أفضل أداء في الإعدادات ← النظام ← الطاقة تشغيله أسرع، خاصة في الحواسيب المحمولة.",
 } satisfies Record<string, string>

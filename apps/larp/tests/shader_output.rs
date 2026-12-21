@@ -25,6 +25,14 @@ fn staging_refreshes_its_own_files_but_preserves_custom_packs() {
     assert!(!shader_output::stage(&custom, &built).unwrap());
     assert_eq!(fs::read(custom.join(name)).unwrap(), b"custom");
     assert_eq!(fs::read_dir(custom).unwrap().count(), 1);
+
+    // A folder staged before the rename keeps being refreshed.
+    let old = root.join("old");
+    fs::create_dir_all(old.join(".vodka-build")).unwrap();
+    fs::write(old.join(name), b"stale").unwrap();
+    assert!(shader_output::stage(&old, &built).unwrap());
+    assert_eq!(fs::read(old.join(name)).unwrap(), b"second");
+    assert!(old.join(".viking-build").is_dir() && !old.join(".vodka-build").exists());
     fs::remove_dir_all(root).unwrap();
 }
 

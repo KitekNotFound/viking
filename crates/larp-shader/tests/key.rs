@@ -572,6 +572,7 @@ const GLOBALS: &[(&str, &str, &str, Class)] = &[
         EnvCache("LARP_WATER_TAPS"),
     ),
     ("lib.rs", "ray_queries_miss_active", "MISS", EnvCache("LARP_RAY_QUERIES")),
+    ("lib.rs", "miss_sun_occluded_active", "ON", EnvCache("LARP_MISS_SUN_GI")),
     ("emit/by_hash.rs", "tls", "CURRENT", ThreadScope),
     ("emit/by_hash.rs", "tls", "HASH", ThreadScope),
     (

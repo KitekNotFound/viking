@@ -1,9 +1,11 @@
 # VIking: running on a card without inline ray queries
 
-The game traces rays with inline ray queries (DXR tier 1.1). The GTX 1650 Ti has no DXR at all,
-and none of the reference layers can run the ray-traced shaders on such a card (AMER's
-`LARP_ALLOW_NO_RT` only lets the game start). VIking adds a **miss mode**: every ray query
-reports "nothing hit", so the pipelines that would be refused are made and the game renders.
+The game traces rays with inline ray queries (DXR tier 1.1). The GTX 1650 Ti has no DXR at all.
+AMER's `LARP_ALLOW_NO_RT` only lets the game start. AURA 1.1.2 (`LARP_SOFT_RT`) runs the game's
+own ray walks in software on an older translator, at a large GPU cost (AURA's figures: about
+17 fps against 27 on a GTX 1660), or answers them with a miss in its "light" mode. VIking's
+translator turns those walks into host ray queries, so it adds its own **miss mode**: every ray
+query reports "nothing hit", so the pipelines that would be refused are made and the game renders.
 
 ## What it does
 
@@ -21,11 +23,31 @@ reports "nothing hit", so the pipelines that would be refused are made and the g
 - `LARP_RAY_QUERIES=miss`: always miss, even on an RTX card (useful to compare speed and look).
 - `LARP_RAY_QUERIES=hardware`: always trace. On a GTX 16 card the driver will refuse those pipelines.
 
+## Sun light indoors (from AURA)
+
+With every ray a miss, the irradiance cache asks whether the sun reaches each of its probes and is
+told yes everywhere, indoors too. In daytime every room's indirect light and fog were lit by the
+sun: white rooms and blown-out windows, gone at night. AURA's fix (`OCCLUDED_WALKS`) is ported:
+the sun visibility rays of `IrradianceCache_ShadowTrace_WithFar` (`f607780aa8e502d0`) and
+`IrradianceCache_ShadowTrace` (`5f13c9550dc4ab39`) answer "blocked". The sun's light then comes
+from the cascaded shadow maps (direct light) and the sky's from the gather, which still misses.
+
+| Piece | Where |
+|---|---|
+| The list and the switch | `crates/larp-shader/src/lib.rs` (`MISS_OCCLUDED`, `miss_sun_occluded_active`) |
+| Translated programs | `emit/by_hash.rs` (`occluded_rays`, key tag 17), `emit/rayquery.rs` (`synthetic_miss`) |
+| Replacement shaders | `apps/larp/build.rs` (`OCCLUDED_MISS`), `shaders/norq/miss_queries.hlsli` (`VIKING_MISS_OCCLUDED`) |
+| Opt-out | `LARP_MISS_SUN_GI=1` gives the old answer. The two replacements are then dropped and their translation (which misses) runs. |
+
+Outdoors this also removes the sun's bounce from indirect light, so open areas can look slightly
+darker in the shade. `LARP_MISS_SUN_GI` is in the translation key: changing it translates these
+two programs again (cache impact: two programs).
+
 ## What to expect visually
 
-Ray-traced shadows, reflections and indirect light see open sky: shadows from ray queries are
-missing, reflections show the sky or the game's fallback, and interiors may look too bright.
-Raster shadows, screen-space effects and everything else are unchanged.
+Ray-traced shadows and reflections see open sky: shadows from ray queries are missing and
+reflections show the sky or the game's fallback. Indoor light is no longer lit by the sun (see
+above). Raster shadows, screen-space effects and everything else are unchanged.
 
 ## Verified so far (no game run)
 

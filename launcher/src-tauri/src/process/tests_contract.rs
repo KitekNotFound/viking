@@ -156,6 +156,8 @@ fn configured_play_and_balanced_have_distinct_environment_contracts() {
         async_compute: false,
         weather_fix: true,
         rain_fix: true,
+        even_pace: true,
+        sharp_textures: true,
         gpu_crash_diagnostics: true,
         ds_input: PlayStationInput::Sdl,
         ds_triggers: false,
@@ -234,6 +236,8 @@ fn configured_play_and_balanced_have_distinct_environment_contracts() {
         ("LARP_DS_LIGHTBAR", "amber"),
         ("LARP_DS_TRIGGERS", "0"),
         ("LARP_DS_TRIGGER_STRENGTH", "weak"),
+        ("LARP_EVEN_PACE", "1"),
+        ("LARP_FORCE_AF", "16"),
         ("LARP_GAME_LANGUAGE", "pt-BR"),
         ("LARP_HIDE_PIPELINE_BANNER", "1"),
         ("LARP_KEPT_MIPS_MB", "512"),
@@ -498,7 +502,7 @@ const MANAGED: &str = "
     STREAMLINE_DIR MNK_BINDINGS OVERLAY_THEME XESS_FG MFG_UNLOCKER DLSS_PRESET
     DLSS_INT8 DLSS_INT8_DIR DLSS_INT8_FG OWNED RT SUBRENDER_WORKERS LAZY_PIPELINES PERF_OVERLAY
     HIDE_PIPELINE_BANNER GAME_LANGUAGE ULTRAWIDE MODS_DIR NO_TEARING VSYNC ASYNC_COMPUTE
-    WEATHER_FIX RAIN_FIX DS_TRIGGERS DS_HAPTICS DS_TRIGGER_STRENGTH DS_LIGHTBAR MIP_BIAS
+    WEATHER_FIX RAIN_FIX EVEN_PACE FORCE_AF DS_TRIGGERS DS_HAPTICS DS_TRIGGER_STRENGTH DS_LIGHTBAR MIP_BIAS
     KEPT_MIPS_MB DSTORAGE_CACHE_GB RESOLUTION DISPLAY_MODE HDR HDR_PAPER_WHITE FRAME_RATE UPSCALER
     UPSCALER_SCALE SHARPENING SHARPENER RR FRAME_GENERATION FRAME_GENERATOR REFLEX
     FRAME_WARP_MAX_DEG TEXTURE_DETAIL DEPTH_OF_FIELD FIRST_PERSON VIGNETTE AIM_VIGNETTE DARK_EDGES

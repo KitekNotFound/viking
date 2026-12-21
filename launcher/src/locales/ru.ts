@@ -2073,4 +2073,12 @@ export default {
   "Mods are off": "Моды выключены",
   "Add a mod": "Добавить мод",
   "Open mods folder": "Открыть папку модов",
+  "Even frame pacing": "Ровный темп кадров",
+  "Evens out frame times at low frame rates. Motion looks smoother, and the average frame rate drops a little.": "Выравнивает время кадров при низкой частоте. Движение выглядит плавнее, а средняя частота кадров немного снижается.",
+  "Sharper textures": "Более чёткие текстуры",
+  "16x texture filtering: roads, floors and walls stay sharp further away. Uses almost no GPU time and no video memory.": "Фильтрация текстур 16x: дороги, полы и стены остаются чёткими дальше от камеры. Почти не нагружает GPU и не занимает видеопамять.",
+  "Power": "Питание",
+  "On battery: Windows slows the CPU down a lot. Plug in the charger before playing.": "Работа от батареи: Windows сильно замедляет процессор. Подключите зарядку перед игрой.",
+  "Power mode is Best power efficiency, which slows the CPU down. Choose Best performance in Settings → System → Power.": "Режим питания — «Лучшая энергоэффективность», он замедляет процессор. Выберите «Лучшая производительность» в Параметры → Система → Питание.",
+  "The game is limited by the CPU on most PCs. Best performance in Settings → System → Power lets it run faster, mainly on laptops.": "На большинстве ПК игру ограничивает процессор. Режим «Лучшая производительность» в Параметры → Система → Питание ускоряет его, особенно на ноутбуках.",
 } satisfies Record<string, string>

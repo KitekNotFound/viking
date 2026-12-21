@@ -573,6 +573,12 @@ fn allowed_release_entry(raw: &str) -> Option<PathBuf> {
                 if Path::new(crate::pcsetup::SHADOW_OD).file_name()? != nested {
                     return None;
                 }
+            } else if name == "miss" {
+                // VIking: the builds for cards without DXR (`shader-replace/miss/<hash>.<stage>.dxil`).
+                let nested = iter.next()?.as_os_str().to_str()?;
+                if !crate::pcsetup::miss_shader_name(nested) {
+                    return None;
+                }
             } else if !update_shader_name(name) {
                 return None;
             }
@@ -663,12 +669,36 @@ fn restart_with_clean_pack(
             }
         }
     }
+    // VIking: the builds for cards without DXR (`miss/`) of replacements this release drops.
+    let miss_dir = dir.join("miss");
+    let mut miss_stale = false;
+    if miss_dir.try_exists()? {
+        let meta = fs::symlink_metadata(&miss_dir)?;
+        #[cfg(windows)]
+        {
+            use std::os::windows::fs::MetadataExt;
+            ensure!(meta.file_attributes() & 0x400 == 0, "Linked miss directory");
+        }
+        ensure!(meta.is_dir(), "Invalid miss directory");
+        for entry in fs::read_dir(&miss_dir)? {
+            let entry = entry?;
+            let Some(name) = entry.file_name().to_str().map(str::to_owned) else { continue };
+            let rel = Path::new("miss").join(&name);
+            if !incoming.contains(&rel) && update_shader_name(&name) && entry.file_type()?.is_file() {
+                stale.push(rel);
+                miss_stale = true;
+            }
+        }
+    }
     if stale.is_empty() {
         return restart();
     }
     let backup = tempfile::Builder::new().prefix("viking-previous-shaders-").tempdir_in(root)?;
     if stale.iter().any(|p| p == od) {
         fs::create_dir(backup.path().join("nvidia-od"))?;
+    }
+    if miss_stale {
+        fs::create_dir(backup.path().join("miss"))?;
     }
     let mut moved = Vec::new();
     let result = (|| {
@@ -1038,6 +1068,21 @@ mod tests {
             assert!(allowed_release_entry(path).is_none(), "{path:?}");
         }
         assert!(allowed_release_entry(r".\scripts\get-runtimes.ps1").is_some());
+    }
+
+    #[test]
+    fn release_allowlist_takes_miss_builds_of_shipped_replacements_only() {
+        let shipped = crate::pcsetup::RELEASE_SHADERS.iter().find(|n| n.ends_with(".dxil")).unwrap();
+        assert!(allowed_release_entry(&format!("shader-replace/miss/{shipped}")).is_some());
+        for path in [
+            "shader-replace/miss/ffffffffffffffff.compute.dxil".to_owned(),
+            format!("shader-replace/miss/{}", shipped.replace(".dxil", ".views")),
+            format!("shader-replace/miss/deeper/{shipped}"),
+            format!("shader-replace/miss./{shipped}"),
+            "shader-replace/miss".to_owned(),
+        ] {
+            assert!(allowed_release_entry(&path).is_none(), "{path:?}");
+        }
     }
 
     use super::*;
@@ -1436,7 +1481,9 @@ mod tests {
         let root = temp.path();
         let dir = root.join("shader-replace");
         fs::create_dir_all(dir.join("nvidia-od")).unwrap();
+        fs::create_dir_all(dir.join("miss")).unwrap();
         let stale = [
+            "miss/0123456789abcdef.pixel.dxil",
             "0123456789abcdef.pixel.dxil",
             "0123456789abcdef.pixel.views",
             "2dc364df5d3278b8.compute.srvs",
@@ -1445,7 +1492,7 @@ mod tests {
         ];
         let current = root.join("viking-launcher.exe");
         let new = "2dc364df5d3278b8.compute.dxil";
-        for name in stale.into_iter().chain([new, "custom.dxil", "notes.txt"]) {
+        for name in stale.into_iter().chain([new, "custom.dxil", "notes.txt", "miss/notes.txt"]) {
             fs::write(dir.join(name), name).unwrap();
         }
         fs::write(&current, b"original launcher").unwrap();
@@ -1475,7 +1522,7 @@ mod tests {
         assert_eq!(fs::read(root.join("viking.exe")).unwrap(), b"original core");
         attempt(false).unwrap();
         assert!(stale.iter().all(|name| !dir.join(name).exists()));
-        for name in ["custom.dxil", "notes.txt"] {
+        for name in ["custom.dxil", "notes.txt", "miss/notes.txt"] {
             assert_eq!(fs::read(dir.join(name)).unwrap(), name.as_bytes());
         }
         let backup = fs::read_dir(root).unwrap().flatten().find(|e| {

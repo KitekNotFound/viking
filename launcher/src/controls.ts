@@ -231,6 +231,18 @@ export const launchFields: LaunchFieldMeta[] = [
     control: 'toggle',
   },
   {
+    key: 'sharpTextures',
+    label: 'Sharper textures',
+    description: '16x texture filtering: roads, floors and walls stay sharp further away. Uses almost no GPU time and no video memory.',
+    control: 'toggle',
+  },
+  {
+    key: 'evenPace',
+    label: 'Even frame pacing',
+    description: 'Evens out frame times at low frame rates. Motion looks smoother, and the average frame rate drops a little.',
+    control: 'toggle',
+  },
+  {
     key: 'asyncCompute',
     label: 'Async Compute Queue',
     description: 'Boosts GPU performance. Turn off if your driver crashes.',
@@ -546,6 +558,8 @@ export const advancedEngineFields: string[] = [
   'dlssInt8',
   'upscaler_sharpener',
   'asyncCompute',
+  'evenPace',
+  'sharpTextures',
   'prepareMode',
   'lazyPipelines',
   'gpuCrashDiagnostics',

@@ -170,3 +170,6 @@ for smaller machines.
   and **rinsrevenge**: fixes, designs and reports credited in the
   [VODKA repository](https://github.com/skuza-oss/vodka).
 - **DarlingLucia** 2.4.19: the Low Spec settings the 4 GB preset is adapted from.
+- **AURA** 1.1.2 (GPL-3.0): the blocked sun rays for indoor light on cards without ray tracing, and
+  even frame pacing.
+- **AMER** by MorizBrasco (GPL-3.0): the fast heap table check.

@@ -334,6 +334,81 @@ impl Clock {
     }
 }
 
+/// Even pacing (`LARP_EVEN_PACE=1`; adapted from AURA 1.1.2's `frame.rs`, GPL-3.0). Under the
+/// cap a frame is presented as soon as its work is done, so at a low frame rate one frame may
+/// take 25 ms and the next 45 (AURA's numbers on a GTX 1660 at about 25 fps), which shows as
+/// judder. Here a blocking wait for a presentation event (vblank or flip: the title polls the
+/// origin and is paced by these) that would end sooner than the steady length of the last
+/// [`PACE_FRAMES`] waits for that event is held to it: their 45th percentile, never under the
+/// clock's interval nor over [`PACE_MOST`] (a slow scene is not held further), nor past the
+/// wait's own time-out. A hitch is longer than the percentile and changes nothing. Off by
+/// default: it trades a little of the average rate for evenness. Read once.
+const PACE_FRAMES: usize = 32;
+const PACE_MOST: Duration = Duration::from_micros(66_667);
+
+#[derive(Clone, Copy)]
+struct Pace {
+    last: Option<Instant>,
+    lengths: [u32; PACE_FRAMES],
+    n: usize,
+    at: usize,
+}
+
+impl Pace {
+    const NEW: Pace = Pace { last: None, lengths: [0; PACE_FRAMES], n: 0, at: 0 };
+
+    /// How long a wait ending at `now` is held (see [`PACE_FRAMES`]).
+    fn hold(&self, now: Instant, interval: Duration) -> Duration {
+        let Some(last) = self.last else { return Duration::ZERO };
+        if self.n < PACE_FRAMES / 2 {
+            return Duration::ZERO;
+        }
+        let steady = Duration::from_micros(u64::from(steady_length(&self.lengths[..self.n])));
+        let target = steady.clamp(interval, PACE_MOST.max(interval));
+        target.saturating_sub(now.saturating_duration_since(last))
+    }
+
+    /// A wait ended at `now`: the time since the last one joins the record.
+    fn ended(&mut self, now: Instant) {
+        if let Some(last) = self.last {
+            let us = now.saturating_duration_since(last).as_micros().min(u128::from(u32::MAX)) as u32;
+            // A pause (a load, the menu, the window away) is no frame of the scene's.
+            if us < 1_000_000 {
+                self.lengths[self.at] = us;
+                self.at = (self.at + 1) % PACE_FRAMES;
+                self.n = (self.n + 1).min(PACE_FRAMES);
+            }
+        }
+        self.last = Some(now);
+    }
+}
+
+/// One record per event kind ([`LAST`]'s places).
+static PACE: Mutex<[Pace; 3]> = Mutex::new([Pace::NEW; 3]);
+
+fn parse_even_pace(value: Option<&str>) -> bool {
+    value.is_some_and(|v| matches!(v.trim().to_ascii_lowercase().as_str(), "1" | "on" | "true" | "yes"))
+}
+
+fn even_pace() -> bool {
+    static ON: OnceLock<bool> = OnceLock::new();
+    *ON.get_or_init(|| {
+        let on = parse_even_pace(std::env::var("LARP_EVEN_PACE").ok().as_deref());
+        if on {
+            tracing::info!("frame pacing: even (LARP_EVEN_PACE)");
+        }
+        on
+    })
+}
+
+/// The steady length of `lengths` (microseconds): its 45th percentile, a little under the
+/// median, so the rate stays near what the machine makes while the short frames are evened.
+fn steady_length(lengths: &[u32]) -> u32 {
+    let mut sorted = lengths.to_vec();
+    sorted.sort_unstable();
+    sorted[(sorted.len() * 45 / 100).min(sorted.len() - 1)]
+}
+
 fn issues_token(kind: u32, hr: HRESULT, flags: u32) -> bool {
     kind == ORIGIN && (hr == S_OK || flags & TOKEN_ON_TIMEOUT != 0)
 }
@@ -374,19 +449,37 @@ pub(crate) extern "system" fn wait(
     } else {
         crate::framewaits::Call::EventWait
     });
-    let (blocked, _late) = if planned.is_zero() {
-        (Duration::ZERO, Duration::ZERO)
+    let paced = kind != ORIGIN && !poll && !replay && hr == S_OK && even_pace();
+    let mut deadline = if planned.is_zero() {
+        None
     } else if let Some(deadline) = start.checked_add(target) {
-        if kind != ORIGIN && !poll {
-            crate::reflex::submit_end_before_pace();
-        }
-        wait_until(deadline, Instant::now, std::thread::sleep)
+        Some(deadline)
     } else {
         hr = TIMEOUT;
-        (Duration::ZERO, Duration::ZERO)
+        None
+    };
+    if paced {
+        let now = Instant::now();
+        let hold = PACE.lock().unwrap_or_else(|e| e.into_inner())[index].hold(now, interval).min(limit);
+        if !hold.is_zero() {
+            let held = now + hold;
+            deadline = Some(deadline.map_or(held, |d| d.max(held)));
+        }
+    }
+    let (blocked, _late) = match deadline {
+        Some(deadline) => {
+            if kind != ORIGIN && !poll {
+                crate::reflex::submit_end_before_pace();
+            }
+            wait_until(deadline, Instant::now, std::thread::sleep)
+        }
+        None => (Duration::ZERO, Duration::ZERO),
     };
     if hr == S_OK {
         LAST[index].fetch_max(tick, Ordering::Relaxed);
+    }
+    if paced {
+        PACE.lock().unwrap_or_else(|e| e.into_inner())[index].ended(Instant::now());
     }
     let wait_us = blocked.as_micros() as u64;
     crate::framewaits::slept(wait_us);
@@ -796,5 +889,68 @@ mod tests {
         clock.apply(None, Some(40), 304);
         assert_eq!(clock.effective_interval_us(16_667, 304), Duration::from_millis(25));
         assert_eq!(clock.effective_interval_us(16_667, 309), SIXTIETH);
+    }
+}
+
+#[cfg(test)]
+mod even_pace_tests {
+    use super::{PACE_FRAMES, PACE_MOST, Pace, parse_even_pace, steady_length};
+    use std::time::{Duration, Instant};
+
+    #[test]
+    fn the_steady_length_sits_under_the_median_and_ignores_a_hitch() {
+        let v: Vec<u32> = (0..32).map(|i| 20_000 + i * 1_000).collect();
+        assert_eq!(steady_length(&v), 34_000);
+        let hitch: Vec<u32> = (0..32).map(|i| if i == 5 { 900_000 } else { 35_000 }).collect();
+        assert_eq!(steady_length(&hitch), 35_000);
+    }
+
+    #[test]
+    fn even_pace_is_off_unless_asked() {
+        for yes in ["1", "on", "TRUE", " yes "] {
+            assert!(parse_even_pace(Some(yes)), "{yes:?}");
+        }
+        for no in [None, Some(""), Some("0"), Some("off"), Some("2")] {
+            assert!(!parse_even_pace(no), "{no:?}");
+        }
+    }
+
+    #[test]
+    fn a_short_frame_is_held_to_the_steady_length_and_a_slow_scene_is_not_held_past_the_cap() {
+        let start = Instant::now();
+        let interval = Duration::from_micros(16_667);
+        let mut pace = Pace::NEW;
+        let mut at = start;
+        assert_eq!(pace.hold(at, interval), Duration::ZERO);
+        for _ in 0..PACE_FRAMES {
+            at += Duration::from_millis(40);
+            pace.ended(at);
+        }
+        // 25 ms after the last: held 15 more, to 40.
+        assert_eq!(pace.hold(at + Duration::from_millis(25), interval), Duration::from_millis(15));
+        // Already late: nothing.
+        assert_eq!(pace.hold(at + Duration::from_millis(50), interval), Duration::ZERO);
+        let mut slow = Pace::NEW;
+        let mut at = start;
+        for _ in 0..PACE_FRAMES {
+            at += Duration::from_millis(120);
+            slow.ended(at);
+        }
+        assert_eq!(slow.hold(at, interval), PACE_MOST);
+    }
+
+    #[test]
+    fn too_few_frames_or_a_pause_hold_nothing() {
+        let start = Instant::now();
+        let mut pace = Pace::NEW;
+        let mut at = start;
+        for _ in 0..PACE_FRAMES / 2 - 1 {
+            at += Duration::from_millis(40);
+            pace.ended(at);
+        }
+        assert_eq!(pace.hold(at, Duration::from_micros(16_667)), Duration::ZERO);
+        let n = pace.n;
+        pace.ended(at + Duration::from_secs(2));
+        assert_eq!(pace.n, n, "a pause is not a frame");
     }
 }

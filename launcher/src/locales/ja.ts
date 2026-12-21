@@ -1987,4 +1987,12 @@ export default {
   "Mods are off": "MOD はオフです",
   "Add a mod": "MOD を追加",
   "Open mods folder": "MOD フォルダーを開く",
+  "Even frame pacing": "均一なフレームペーシング",
+  "Evens out frame times at low frame rates. Motion looks smoother, and the average frame rate drops a little.": "低フレームレート時にフレーム時間を揃えます。動きが滑らかになり、平均フレームレートは少し下がります。",
+  "Sharper textures": "よりシャープなテクスチャ",
+  "16x texture filtering: roads, floors and walls stay sharp further away. Uses almost no GPU time and no video memory.": "16倍テクスチャフィルタリング：道路、床、壁が遠くまでシャープに見えます。GPU時間はほぼ使わず、ビデオメモリも使いません。",
+  "Power": "電源",
+  "On battery: Windows slows the CPU down a lot. Plug in the charger before playing.": "バッテリー駆動中: Windows が CPU を大きく減速します。プレイ前に充電器を接続してください。",
+  "Power mode is Best power efficiency, which slows the CPU down. Choose Best performance in Settings → System → Power.": "電源モードが「最適な電力効率」で、CPU が遅くなります。設定 → システム → 電源 で「最適なパフォーマンス」を選んでください。",
+  "The game is limited by the CPU on most PCs. Best performance in Settings → System → Power lets it run faster, mainly on laptops.": "多くの PC ではゲームの速度を CPU が決めます。設定 → システム → 電源 の「最適なパフォーマンス」で、特にノート PC では速く動作します。",
 } satisfies Record<string, string>

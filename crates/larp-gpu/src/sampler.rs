@@ -5,6 +5,42 @@
 
 use windows::Win32::Graphics::Direct3D12::*;
 
+/// `LARP_FORCE_AF`: `1..=16`; unset, `0` or anything else leaves the title's anisotropy.
+fn parse_force_af(value: Option<&str>) -> Option<u32> {
+    value?.trim().parse::<u32>().ok().filter(|af| (1..=16).contains(af))
+}
+
+/// The least anisotropy of the title's anisotropic samplers (`LARP_FORCE_AF`). Read once.
+fn force_anisotropy() -> Option<u32> {
+    static AF: std::sync::OnceLock<Option<u32>> = std::sync::OnceLock::new();
+    *AF.get_or_init(|| {
+        let af = parse_force_af(std::env::var("LARP_FORCE_AF").ok().as_deref());
+        if let Some(af) = af {
+            tracing::info!(anisotropy = af, "samplers: at least {af}x on the title's anisotropic samplers (LARP_FORCE_AF)");
+        }
+        af
+    })
+}
+
+/// `desc` with at least `af` anisotropy when it is already a plain anisotropic sampler
+/// (`D3D12_FILTER_ANISOTROPIC`). Point, linear, comparison and min/max samplers are left:
+/// the title chose those for a reason (shadow maps, depth, screen-space passes). Adapted
+/// from AMER (MorizBrasco), GPL-3.0. Textures seen at an angle (roads, floors, walls) stay
+/// sharp further away for a few percent of texture bandwidth; no memory, no pipeline change.
+fn with_anisotropy(mut desc: D3D12_SAMPLER_DESC, af: Option<u32>) -> D3D12_SAMPLER_DESC {
+    if let Some(af) = af
+        && desc.Filter == D3D12_FILTER_ANISOTROPIC
+    {
+        desc.MaxAnisotropy = desc.MaxAnisotropy.clamp(1, 16).max(af);
+    }
+    desc
+}
+
+/// The host's policy for a sampler the title made, after the mip bias (`crate::mip_bias`).
+pub(crate) fn host_policy(desc: D3D12_SAMPLER_DESC) -> D3D12_SAMPLER_DESC {
+    with_anisotropy(desc, force_anisotropy())
+}
+
 /// The fields both forms share.
 #[derive(Debug, Clone, Copy, PartialEq)]
 struct Fields {
@@ -118,6 +154,30 @@ pub(crate) fn console(words: &[u32; 27]) -> D3D12_SAMPLER_DESC {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn forced_anisotropy_raises_only_anisotropic_samplers() {
+        use super::{parse_force_af, with_anisotropy};
+        use windows::Win32::Graphics::Direct3D12::*;
+        assert_eq!(parse_force_af(Some(" 16 ")), Some(16));
+        for no in [None, Some(""), Some("0"), Some("17"), Some("x")] {
+            assert_eq!(parse_force_af(no), None, "{no:?}");
+        }
+        let aniso = D3D12_SAMPLER_DESC { Filter: D3D12_FILTER_ANISOTROPIC, MaxAnisotropy: 4, ..Default::default() };
+        assert_eq!(with_anisotropy(aniso, Some(16)).MaxAnisotropy, 16);
+        assert_eq!(with_anisotropy(aniso, Some(2)).MaxAnisotropy, 4, "never lowered");
+        assert_eq!(with_anisotropy(aniso, None).MaxAnisotropy, 4);
+        for filter in [
+            D3D12_FILTER_MIN_MAG_MIP_LINEAR,
+            D3D12_FILTER_MIN_MAG_MIP_POINT,
+            D3D12_FILTER_COMPARISON_ANISOTROPIC,
+            D3D12_FILTER_MINIMUM_ANISOTROPIC,
+            D3D12_FILTER_MAXIMUM_ANISOTROPIC,
+        ] {
+            let d = D3D12_SAMPLER_DESC { Filter: filter, MaxAnisotropy: 1, ..Default::default() };
+            assert_eq!(with_anisotropy(d, Some(16)).MaxAnisotropy, 1, "{filter:?}");
+        }
+    }
+
     use super::*;
 
     #[test]

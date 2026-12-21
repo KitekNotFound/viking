@@ -2035,4 +2035,12 @@ export default {
   "Mods are off": "모드가 꺼져 있습니다",
   "Add a mod": "모드 추가",
   "Open mods folder": "모드 폴더 열기",
+  "Even frame pacing": "균일한 프레임 페이싱",
+  "Evens out frame times at low frame rates. Motion looks smoother, and the average frame rate drops a little.": "낮은 프레임 속도에서 프레임 시간을 고르게 맞춥니다. 움직임이 더 부드러워지고 평균 프레임 속도는 약간 낮아집니다.",
+  "Sharper textures": "더 선명한 텍스처",
+  "16x texture filtering: roads, floors and walls stay sharp further away. Uses almost no GPU time and no video memory.": "16배 텍스처 필터링: 도로, 바닥, 벽이 더 먼 곳까지 선명하게 보입니다. GPU 시간을 거의 쓰지 않고 비디오 메모리도 쓰지 않습니다.",
+  "Power": "전원",
+  "On battery: Windows slows the CPU down a lot. Plug in the charger before playing.": "배터리 사용 중: Windows가 CPU를 크게 느리게 합니다. 플레이 전에 충전기를 연결하세요.",
+  "Power mode is Best power efficiency, which slows the CPU down. Choose Best performance in Settings → System → Power.": "전원 모드가 최고의 전력 효율이라 CPU가 느려집니다. 설정 → 시스템 → 전원에서 최고의 성능을 선택하세요.",
+  "The game is limited by the CPU on most PCs. Best performance in Settings → System → Power lets it run faster, mainly on laptops.": "대부분의 PC에서 게임 속도는 CPU가 결정합니다. 설정 → 시스템 → 전원의 최고의 성능을 고르면 특히 노트북에서 더 빨라집니다.",
 } satisfies Record<string, string>
